@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hourly Day Log — Har Ghante Ka Hisab</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#4f46e5" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .hour-textarea {
+      field-sizing: content;
+      min-height: 2.5rem;
+    }
+    /* Slightly increase font size for non-bold text */
+    .text-sm:not(.font-bold):not(.font-semibold) {
+      font-size: 0.95rem;
+      line-height: 1.4rem;
+    }
+    .text-xs:not(.font-bold):not(.font-semibold) {
+      font-size: 0.84rem;
+      line-height: 1.25rem;
+    }
+    .text-\[11px\]:not(.font-bold):not(.font-semibold) {
+      font-size: 12.5px;
+      line-height: 1rem;
+    }
+    .text-\[10px\]:not(.font-bold):not(.font-semibold) {
+      font-size: 11.5px;
+      line-height: 0.9rem;
+    }
+    /* Custom scrollbar for clean look */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-100 text-slate-800 min-h-screen antialiased">
+  <div id="app" class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <!-- Header -->
+    <header class="bg-white/95 backdrop-blur-xs border border-slate-200/90 rounded-2xl shadow-sm p-4 sm:p-5 mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+            <i data-lucide="clock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 id="app-title" class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Hourly Day Log</h1>
+            <p id="app-subtitle" class="text-xs sm:text-sm text-slate-500">Track what you did every hour, by date</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Language Toggle -->
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium">
+            <button id="lang-en" type="button" class="px-2.5 py-1 rounded-md transition-colors bg-white text-slate-900 shadow-sm">EN</button>
+            <button id="lang-hi" type="button" class="px-2.5 py-1 rounded-md transition-colors text-slate-600 hover:text-slate-900">Hinglish</button>
+          </div>
+
+          <!-- 12h/24h Toggle -->
+          <button id="toggle-time-format" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors">
+            <i data-lucide="watch" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span id="time-format-label">12h</span>
+          </button>
+
+          <!-- Search Button -->
+          <button id="open-search-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span id="search-btn-label">Search</span>
+          </button>
+
+          <!-- Export / Backup Button -->
+          <button id="open-export-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-xs font-medium text-indigo-700 transition-colors">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span id="export-btn-label">Export</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Date Navigation Bar -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="prev-day-btn" type="button" aria-label="Previous day" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+
+          <input id="date-picker" type="date" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+
+          <button id="next-day-btn" type="button" aria-label="Next day" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+
+          <button id="today-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors">
+            Today
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs sm:text-sm">
+          <span id="selected-date-readable" class="font-semibold text-slate-800"></span>
+          <span id="save-status" class="inline-flex items-center gap-1 text-emerald-600 text-xs font-medium opacity-0 transition-opacity duration-300">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            <span id="save-status-text">Saved</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 7-Day Quick Strip -->
+      <div id="week-strip" class="mt-3 grid grid-cols-7 gap-1.5"></div>
+    </header>
+
+    <!-- Storage Warning Banner (shown only when browser blocks localStorage, e.g. inside Google Sites iframe) -->
+    <div id="storage-warning-banner" class="hidden mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
+      <div class="flex items-start gap-2.5">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+        <div>
+          <p id="storage-warning-title" class="font-semibold">Browser storage is blocked in this embedded view</p>
+          <p id="storage-warning-desc" class="text-amber-800 mt-0.5">Your entries will erase on reload here. Open this HTML file directly (or host it outside an iframe) to auto-save, or use Backup (.json) before closing.</p>
+        </div>
+      </div>
+      <button id="warning-backup-btn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium shrink-0 transition-colors">Backup / Restore</button>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+      <!-- Left / Main Column: Hourly Timeline -->
+      <main class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <!-- Timeline Toolbar -->
+        <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
+            <button data-filter="waking" type="button" class="filter-tab px-2.5 py-1 rounded-md transition-colors bg-indigo-600 text-white">6 AM – 11 PM</button>
+            <button data-filter="all" type="button" class="filter-tab px-2.5 py-1 rounded-md transition-colors text-slate-600 hover:text-slate-900">All 24h</button>
+            <button data-filter="logged" type="button" class="filter-tab px-2.5 py-1 rounded-md transition-colors text-slate-600 hover:text-slate-900">Logged Only</button>
+          </div>
+
+          <button id="clear-day-btn" type="button" class="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700 px-2 py-1 rounded-md hover:bg-rose-50 transition-colors">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span id="clear-day-label">Clear Day</span>
+          </button>
+        </div>
+
+        <!-- Hour Rows Container -->
+        <div id="hours-list" class="divide-y divide-slate-100"></div>
+
+        <!-- Empty Logged Filter State -->
+        <div id="empty-logged-state" class="hidden p-10 text-center">
+          <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="notebook-pen" class="w-6 h-6"></i>
+          </div>
+          <p id="empty-logged-title" class="text-sm font-semibold text-slate-700">No hours logged for this date yet</p>
+          <p id="empty-logged-desc" class="text-xs text-slate-500 mt-1">Switch to "6 AM – 11 PM" or "All 24h" to start writing your hourly log.</p>
+          <button id="switch-to-waking-btn" type="button" class="mt-4 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors">
+            Show Hours
+          </button>
+        </div>
+      </main>
+
+      <!-- Right Sidebar: Daily Summary & History -->
+      <aside class="space-y-4">
+        <!-- Day Progress Card -->
+        <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h2 id="summary-title" class="text-sm font-bold text-slate-900">Day Summary</h2>
+            <span id="logged-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">0 / 24 hrs</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden mb-3">
+            <div id="logged-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div id="category-breakdown" class="space-y-2 mt-3"></div>
+        </section>
+
+        <!-- Daily Reflection / Note -->
+        <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
+          <label for="daily-note-input" id="daily-note-label" class="block text-sm font-bold text-slate-900 mb-1.5">Daily Highlight / Note</label>
+          <textarea id="daily-note-input" rows="3" placeholder="How was your day overall?" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white p-2.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+        </section>
+
+        <!-- Recent Logged Dates -->
+        <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
+          <h2 id="history-title" class="text-sm font-bold text-slate-900 mb-2.5">Logged Dates</h2>
+          <div id="logged-dates-list" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Bottom End-of-Day Summary & Career Advantage Section -->
+    <section id="bottom-summary-section" class="mt-6 bg-white border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden">
+      <div class="bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h2 id="bottom-summary-title" class="text-base font-bold leading-tight">End-of-Day Time Audit &amp; Career Boost</h2>
+            <p id="bottom-summary-subtitle" class="text-xs text-indigo-100 mt-0.5">See where most of your day went and small high-value swaps for your career</p>
+          </div>
+        </div>
+        <button id="refresh-tips-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium transition-colors">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span id="refresh-tips-label">New Ideas</span>
+        </button>
+      </div>
+
+      <div id="bottom-summary-body" class="p-4 sm:p-5 space-y-5">
+        <!-- Empty state when nothing is logged yet -->
+        <div id="bottom-summary-empty" class="text-center py-6 px-4">
+          <div class="w-11 h-11 rounded-full bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto mb-2.5">
+            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          </div>
+          <p id="bottom-empty-title" class="text-sm font-semibold text-slate-700">Log a few hours above to unlock your daily summary</p>
+          <p id="bottom-empty-desc" class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Once you write what you did today, you will see where most of your time went along with small, practical career-boosting suggestions.</p>
+        </div>
+
+        <!-- Populated summary -->
+        <div id="bottom-summary-content" class="hidden space-y-5">
+          <!-- Visual Time Distribution Bar -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span id="time-dist-label" class="text-xs font-bold uppercase tracking-wider text-slate-500">Where Your Time Went Today</span>
+              <span id="top-time-pill" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700"></span>
+            </div>
+            <div id="stacked-time-bar" class="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden flex gap-0.5"></div>
+            <div id="time-summary-cards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 mt-3"></div>
+          </div>
+
+          <!-- Narrative Insight + Top Time Consumer -->
+          <div id="top-insight-box" class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="pie-chart" class="w-4 h-4"></i>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <p id="top-insight-text" class="font-medium text-slate-800"></p>
+              <p id="top-keywords-text" class="text-xs text-slate-500 mt-1"></p>
+            </div>
+          </div>
+
+          <!-- Career Advantage Suggestions -->
+          <div>
+            <div class="flex items-center gap-2 mb-3">
+              <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+              <h3 id="career-tips-heading" class="text-sm font-bold text-slate-900">Small Swaps for Professional Career Advantage</h3>
+            </div>
+            <div id="career-tips-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Search Modal -->
+  <div id="search-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-start justify-center p-4 pt-16">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="p-3.5 border-b border-slate-100 flex items-center gap-2">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
+        <input id="search-input" type="text" placeholder="Search activities across all dates..." class="w-full text-sm text-slate-800 placeholder-slate-400 focus:outline-none" />
+        <button id="close-search-btn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="search-results" class="max-h-80 overflow-y-auto divide-y divide-slate-100 p-2"></div>
+    </div>
+  </div>
+
+  <!-- Export / Backup Modal -->
+  <div id="export-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="export-modal-title" class="text-base font-bold text-slate-900">Export &amp; Backup</h3>
+        <button id="close-export-btn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="export-modal-desc" class="text-xs text-slate-500 mb-4">Copy today's log as text, download a readable file, or back up/restore all dates.</p>
+
+      <div class="space-y-2.5">
+        <button id="copy-day-text-btn" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors">
+          <span class="flex items-center gap-2"><i data-lucide="copy" class="w-4 h-4 text-indigo-600"></i> <span id="copy-day-label">Copy Selected Day (Text)</span></span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button id="download-day-txt-btn" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors">
+          <span class="flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-emerald-600"></i> <span id="download-day-label">Download Day (.txt)</span></span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <button id="download-all-json-btn" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors">
+          <span class="flex items-center gap-2"><i data-lucide="database" class="w-4 h-4 text-amber-600"></i> <span id="backup-all-label">Backup All Dates (.json)</span></span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+        <label class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors cursor-pointer">
+          <span class="flex items-center gap-2"><i data-lucide="upload" class="w-4 h-4 text-slate-600"></i> <span id="restore-all-label">Restore from Backup (.json)</span></span>
+          <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Clear Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">Clear this day's log?</h3>
+      <p id="confirm-desc" class="text-xs text-slate-500 mt-1.5">All hourly entries and the daily note for this date will be removed.</p>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="confirm-yes-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium">Clear Day</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'hourly_day_log_v1';
+
+      const CATEGORIES = [
+        { id: 'work', en: 'Work', hi: 'Kaam', color: 'bg-blue-100 text-blue-700 border-blue-200', bar: 'bg-blue-500' },
+        { id: 'study', en: 'Study', hi: 'Padhai', color: 'bg-violet-100 text-violet-700 border-violet-200', bar: 'bg-violet-500' },
+        { id: 'health', en: 'Health', hi: 'Sehat', color: 'bg-emerald-100 text-emerald-700 border-emerald-200', bar: 'bg-emerald-500' },
+        { id: 'personal', en: 'Personal', hi: 'Personal', color: 'bg-amber-100 text-amber-700 border-amber-200', bar: 'bg-amber-500' },
+        { id: 'rest', en: 'Rest/Sleep', hi: 'Aaram', color: 'bg-slate-200 text-slate-700 border-slate-300', bar: 'bg-slate-500' }
+      ];
+
+      const TEXT = {
+        en: {
+          title: 'Hourly Day Log',
+          subtitle: 'Track what you did every hour, by date',
+          today: 'Today',
+          search: 'Search',
+          export: 'Export',
+          saved: 'Saved',
+          waking: '6 AM – 11 PM',
+          all24: 'All 24h',
+          loggedOnly: 'Logged Only',
+          clearDay: 'Clear Day',
+          emptyTitle: 'No hours logged for this date yet',
+          emptyDesc: 'Switch to "6 AM – 11 PM" or "All 24h" to start writing your hourly log.',
+          showHours: 'Show Hours',
+          summaryTitle: 'Day Summary',
+          dailyNoteLabel: 'Daily Highlight / Note',
+          dailyNotePlaceholder: 'How was your day overall?',
+          historyTitle: 'Logged Dates',
+          noHistory: 'No dates logged yet. Start typing in any hour slot!',
+          hourPlaceholder: 'What did you do in this hour?',
+          nowBadge: 'Now',
+          copyPrev: 'Copy previous hour',
+          clearHour: 'Clear hour',
+          categoryNone: 'Tag',
+          noCategoryData: 'Add tags or activities to see your breakdown.',
+          searchPlaceholder: 'Search activities across all dates...',
+          searchEmpty: 'Type a keyword to search your past logs.',
+          searchNoMatch: 'No matching entries found.',
+          exportTitle: 'Export & Backup',
+          exportDesc: 'Copy today\'s log as text, download a readable file, or back up/restore all dates.',
+          copyDay: 'Copy Selected Day (Text)',
+          downloadDay: 'Download Day (.txt)',
+          backupAll: 'Backup All Dates (.json)',
+          restoreAll: 'Restore from Backup (.json)',
+          confirmTitle: 'Clear this day\'s log?',
+          confirmDesc: 'All hourly entries and the daily note for this date will be removed.',
+          cancel: 'Cancel',
+          confirmYes: 'Clear Day',
+          copiedToast: 'Copied to clipboard!',
+          clearedToast: 'Day log cleared.',
+          restoredToast: 'Backup restored successfully!',
+          invalidFileToast: 'Invalid backup JSON file.',
+          notPersisted: 'Temp (Blocked)',
+          storageWarnTitle: 'Browser storage is blocked in this embedded view',
+          storageWarnDesc: 'Your entries will erase on reload here. Open this HTML file directly (or host it outside Google Sites iframe) to auto-save, or use Backup (.json) before closing.',
+          storageWarnBtn: 'Backup / Restore',
+          bottomSummaryTitle: 'End-of-Day Time Audit & Career Boost',
+          bottomSummarySubtitle: 'See where most of your day went and small high-value swaps for your career',
+          refreshTips: 'New Ideas',
+          bottomEmptyTitle: 'Log a few hours above to unlock your daily summary',
+          bottomEmptyDesc: 'Once you write what you did today, you will see where most of your time went along with small, practical career-boosting suggestions.',
+          timeDistLabel: 'Where Your Time Went Today',
+          careerTipsHeading: 'Small Swaps for Professional Career Advantage',
+          untaggedLabel: 'Untagged'
+        },
+        hi: {
+          title: 'Har Ghante Ka Hisab',
+          subtitle: 'Har din ke date ke hisab se apna hourly log likhein',
+          today: 'Aaj',
+          search: 'Khojein',
+          export: 'Export',
+          saved: 'Save ho gaya',
+          waking: '6 AM – 11 PM',
+          all24: 'Pure 24 Ghante',
+          loggedOnly: 'Sirf Likhe Hue',
+          clearDay: 'Din Saaf Karein',
+          emptyTitle: 'Is date par abhi kuch nahi likha hai',
+          emptyDesc: 'Likhne ke liye "6 AM – 11 PM" ya "Pure 24 Ghante" par click karein.',
+          showHours: 'Ghante Dikhao',
+          summaryTitle: 'Aaj Ka Summary',
+          dailyNoteLabel: 'Din Ka Khaas Note',
+          dailyNotePlaceholder: 'Aaj ka din kaisa raha?',
+          historyTitle: 'Pichle Logged Dates',
+          noHistory: 'Abhi koi date save nahi hai. Kisi bhi ghante me likhna shuru karein!',
+          hourPlaceholder: 'Is ghante me aapne kya kiya?',
+          nowBadge: 'Abhi',
+          copyPrev: 'Pichle ghante se copy karein',
+          clearHour: 'Is ghante ko mitayein',
+          categoryNone: 'Tag',
+          noCategoryData: 'Breakdown dekhne ke liye activities aur tags add karein.',
+          searchPlaceholder: 'Sabhi dates me apna kaam search karein...',
+          searchEmpty: 'Purane logs khojne ke liye koi shabd likhein.',
+          searchNoMatch: 'Koi matching entry nahi mili.',
+          exportTitle: 'Export aur Backup',
+          exportDesc: 'Is din ka log copy karein, text file download karein, ya pura backup lein.',
+          copyDay: 'Is Din Ka Text Copy Karein',
+          downloadDay: 'Day File Download (.txt)',
+          backupAll: 'Sabhi Dates Backup (.json)',
+          restoreAll: 'Backup Restore Karein (.json)',
+          confirmTitle: 'Is din ka log saaf karein?',
+          confirmDesc: 'Is date ke sabhi ghante aur daily note hat jayenge.',
+          cancel: 'Rukhein',
+          confirmYes: 'Haan, Saaf Karein',
+          copiedToast: 'Clipboard par copy ho gaya!',
+          clearedToast: 'Is din ka log saaf ho gaya.',
+          restoredToast: 'Backup wapas aa gaya!',
+          invalidFileToast: 'Backup JSON file sahi nahi hai.',
+          notPersisted: 'Save nahi hoga',
+          storageWarnTitle: 'Is embedded view me browser storage block hai',
+          storageWarnDesc: 'Google Sites ke iframe me data reload par mit sakta hai. Auto-save ke liye is HTML file ko direct host/open karein, ya band karne se pehle Backup (.json) download karein.',
+          storageWarnBtn: 'Backup / Restore',
+          bottomSummaryTitle: 'Din Ka Time Summary & Career Advice',
+          bottomSummarySubtitle: 'Dekhein aapka zyada samay kaha gaya aur career ke liye chhote behtar badlav',
+          refreshTips: 'Naye Ideas',
+          bottomEmptyTitle: 'Summary dekhne ke liye upar kuch ghante likhein',
+          bottomEmptyDesc: 'Jab aap apne din ke kaam likh lenge, tab yahan dikhega ki sabse zyada time kaha gaya aur uski jagah career ke liye kya chhoti cheezein kar sakte hain.',
+          timeDistLabel: 'Aaj Aapka Samay Kaha Nikla',
+          careerTipsHeading: 'Professional Career Advantage Ke Liye Chhote Badlav',
+          untaggedLabel: 'Bina Tag'
+        }
+      };
+
+      function getLocalDateStr(d) {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function parseDateStr(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(dateStr, delta) {
+        const dt = parseDateStr(dateStr);
+        dt.setDate(dt.getDate() + delta);
+        return getLocalDateStr(dt);
+      }
+
+      function formatReadableDate(dateStr, lang) {
+        const dt = parseDateStr(dateStr);
+        return dt.toLocaleDateString(lang === 'hi' ? 'en-IN' : 'en-US', {
+          weekday: 'short',
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        });
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              return {
+                lang: parsed.lang === 'hi' ? 'hi' : 'en',
+                timeFormat: parsed.timeFormat === '24h' ? '24h' : '12h',
+                days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
+              };
+            }
+          }
+        } catch (e) {}
+        return { lang: 'en', timeFormat: '12h', days: {} };
+      }
+
+      function checkStorageAvailable() {
+        try {
+          const testKey = '__hourly_log_test__';
+          localStorage.setItem(testKey, '1');
+          const val = localStorage.getItem(testKey);
+          localStorage.removeItem(testKey);
+          return val === '1';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      const storageAvailable = checkStorageAvailable();
+      let state = loadState();
+      let selectedDate = getLocalDateStr(new Date());
+      let activeFilter = 'waking'; // 'waking' | 'all' | 'logged'
+      let saveTimer = null;
+      let toastTimer = null;
+
+      function persistState() {
+        let ok = false;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          ok = true;
+        } catch (e) {
+          ok = false;
+        }
+        const statusEl = document.getElementById('save-status');
+        const statusTextEl = document.getElementById('save-status-text');
+        if (ok) {
+          statusEl.classList.remove('text-amber-600');
+          statusEl.classList.add('text-emerald-600');
+          statusTextEl.textContent = TEXT[state.lang].saved;
+        } else {
+          statusEl.classList.remove('text-emerald-600');
+          statusEl.classList.add('text-amber-600');
+          statusTextEl.textContent = TEXT[state.lang].notPersisted;
+        }
+        statusEl.classList.remove('opacity-0');
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          statusEl.classList.add('opacity-0');
+        }, 1500);
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2200);
+      }
+
+      function getDayData(dateStr) {
+        if (!state.days[dateStr]) {
+          return { hours: {}, note: '' };
+        }
+        return state.days[dateStr];
+      }
+
+      function ensureDayData(dateStr) {
+        if (!state.days[dateStr]) {
+          state.days[dateStr] = { hours: {}, note: '' };
+        }
+        return state.days[dateStr];
+      }
+
+      function cleanupEmptyDay(dateStr) {
+        const day = state.days[dateStr];
+        if (!day) return;
+        const hasHours = Object.keys(day.hours).some(h => {
+          const item = day.hours[h];
+          return item && ((item.text && item.text.trim() !== '') || item.cat);
+        });
+        const hasNote = day.note && day.note.trim() !== '';
+        if (!hasHours && !hasNote) {
+          delete state.days[dateStr];
+        }
+      }
+
+      function formatHourLabel(hour, format) {
+        const nextHour = (hour + 1) % 24;
+        if (format === '24h') {
+          return `${String(hour).padStart(2, '0')}:00 – ${String(nextHour).padStart(2, '0')}:00`;
+        }
+        const fmt = (h) => {
+          const period = h >= 12 ? 'PM' : 'AM';
+          const h12 = h % 12 === 0 ? 12 : h % 12;
+          return `${h12} ${period}`;
+        };
+        return `${fmt(hour)} – ${fmt(nextHour)}`;
+      }
+
+      function getLoggedHourCount(dateStr) {
+        const day = getDayData(dateStr);
+        let count = 0;
+        for (let h = 0; h < 24; h++) {
+          const entry = day.hours[String(h)];
+          if (entry && entry.text && entry.text.trim() !== '') count++;
+        }
+        return count;
+      }
+
+      function updateStaticLabels() {
+        const t = TEXT[state.lang];
+        document.getElementById('app-title').textContent = t.title;
+        document.getElementById('app-subtitle').textContent = t.subtitle;
+        document.getElementById('today-btn').textContent = t.today;
+        document.getElementById('search-btn-label').textContent = t.search;
+        document.getElementById('export-btn-label').textContent = t.export;
+        document.getElementById('save-status-text').textContent = t.saved;
+        document.getElementById('time-format-label').textContent = state.timeFormat;
+        document.getElementById('clear-day-label').textContent = t.clearDay;
+        document.getElementById('empty-logged-title').textContent = t.emptyTitle;
+        document.getElementById('empty-logged-desc').textContent = t.emptyDesc;
+        document.getElementById('switch-to-waking-btn').textContent = t.showHours;
+        document.getElementById('summary-title').textContent = t.summaryTitle;
+        document.getElementById('daily-note-label').textContent = t.dailyNoteLabel;
+        document.getElementById('daily-note-input').placeholder = t.dailyNotePlaceholder;
+        document.getElementById('history-title').textContent = t.historyTitle;
+        document.getElementById('search-input').placeholder = t.searchPlaceholder;
+        document.getElementById('export-modal-title').textContent = t.exportTitle;
+        document.getElementById('export-modal-desc').textContent = t.exportDesc;
+        document.getElementById('copy-day-label').textContent = t.copyDay;
+        document.getElementById('download-day-label').textContent = t.downloadDay;
+        document.getElementById('backup-all-label').textContent = t.backupAll;
+        document.getElementById('restore-all-label').textContent = t.restoreAll;
+        document.getElementById('confirm-title').textContent = t.confirmTitle;
+        document.getElementById('confirm-desc').textContent = t.confirmDesc;
+        document.getElementById('confirm-cancel-btn').textContent = t.cancel;
+        document.getElementById('confirm-yes-btn').textContent = t.confirmYes;
+        document.getElementById('storage-warning-title').textContent = t.storageWarnTitle;
+        document.getElementById('storage-warning-desc').textContent = t.storageWarnDesc;
+        document.getElementById('warning-backup-btn').textContent = t.storageWarnBtn;
+        document.getElementById('bottom-summary-title').textContent = t.bottomSummaryTitle;
+        document.getElementById('bottom-summary-subtitle').textContent = t.bottomSummarySubtitle;
+        document.getElementById('refresh-tips-label').textContent = t.refreshTips;
+        document.getElementById('bottom-empty-title').textContent = t.bottomEmptyTitle;
+        document.getElementById('bottom-empty-desc').textContent = t.bottomEmptyDesc;
+        document.getElementById('time-dist-label').textContent = t.timeDistLabel;
+        document.getElementById('career-tips-heading').textContent = t.careerTipsHeading;
+        const warnBanner = document.getElementById('storage-warning-banner');
+        if (!storageAvailable) {
+          warnBanner.classList.remove('hidden');
+        } else {
+          warnBanner.classList.add('hidden');
+        }
+
+        // Language toggle active state
+        const enBtn = document.getElementById('lang-en');
+        const hiBtn = document.getElementById('lang-hi');
+        if (state.lang === 'en') {
+          enBtn.className = 'px-2.5 py-1 rounded-md transition-colors bg-white text-slate-900 shadow-sm';
+          hiBtn.className = 'px-2.5 py-1 rounded-md transition-colors text-slate-600 hover:text-slate-900';
+        } else {
+          hiBtn.className = 'px-2.5 py-1 rounded-md transition-colors bg-white text-slate-900 shadow-sm';
+          enBtn.className = 'px-2.5 py-1 rounded-md transition-colors text-slate-600 hover:text-slate-900';
+        }
+
+        // Filter tabs
+        document.querySelectorAll('.filter-tab').forEach(btn => {
+          const f = btn.dataset.filter;
+          btn.textContent = f === 'waking' ? t.waking : (f === 'all' ? t.all24 : t.loggedOnly);
+          if (f === activeFilter) {
+            btn.className = 'filter-tab px-2.5 py-1 rounded-md transition-colors bg-indigo-600 text-white';
+          } else {
+            btn.className = 'filter-tab px-2.5 py-1 rounded-md transition-colors text-slate-600 hover:text-slate-900';
+          }
+        });
+      }
+
+      function renderWeekStrip() {
+        const container = document.getElementById('week-strip');
+        container.innerHTML = '';
+        const todayStr = getLocalDateStr(new Date());
+
+        for (let offset = -3; offset <= 3; offset++) {
+          const dStr = addDays(selectedDate, offset);
+          const dt = parseDateStr(dStr);
+          const dayName = dt.toLocaleDateString('en-US', { weekday: 'short' });
+          const dayNum = dt.getDate();
+          const isSelected = dStr === selectedDate;
+          const isToday = dStr === todayStr;
+          const loggedCount = getLoggedHourCount(dStr);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.date = dStr;
+          btn.className = [
+            'flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border text-xs transition-all',
+            isSelected
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+              : isToday
+              ? 'bg-indigo-50/70 text-indigo-900 border-indigo-200 hover:bg-indigo-100/70'
+              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          ].join(' ');
+
+          btn.innerHTML = `
+            <span class="text-[10px] uppercase tracking-wide ${isSelected ? 'text-indigo-100' : 'text-slate-400'}">${dayName}</span>
+            <span class="font-bold text-sm leading-tight mt-0.5">${dayNum}</span>
+            <span class="w-1.5 h-1.5 rounded-full mt-1 ${loggedCount > 0 ? (isSelected ? 'bg-white' : 'bg-emerald-500') : 'bg-transparent'}"></span>
+          `;
+          container.appendChild(btn);
+        }
+      }
+
+      function renderHoursList() {
+        const container = document.getElementById('hours-list');
+        const emptyState = document.getElementById('empty-logged-state');
+        const day = getDayData(selectedDate);
+        const t = TEXT[state.lang];
+        const todayStr = getLocalDateStr(new Date());
+        const currentHour = new Date().getHours();
+        const isToday = selectedDate === todayStr;
+
+        let hoursToShow = [];
+        for (let h = 0; h < 24; h++) {
+          const entry = day.hours[String(h)];
+          const hasText = entry && entry.text && entry.text.trim() !== '';
+          if (activeFilter === 'waking' && (h < 6 || h > 23)) continue;
+          if (activeFilter === 'logged' && !hasText) continue;
+          hoursToShow.push(h);
+        }
+
+        if (hoursToShow.length === 0) {
+          container.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        container.innerHTML = hoursToShow.map(h => {
+          const entry = day.hours[String(h)] || { text: '', cat: '' };
+          const isNow = isToday && h === currentHour;
+          const catObj = CATEGORIES.find(c => c.id === entry.cat);
+          const hasContent = entry.text && entry.text.trim() !== '';
+
+          const catButtons = CATEGORIES.map(c => {
+            const active = entry.cat === c.id;
+            const label = state.lang === 'hi' ? c.hi : c.en;
+            return `<button type="button" data-action="set-cat" data-hour="${h}" data-cat="${c.id}" class="px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors ${active ? c.color : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'}">${label}</button>`;
+          }).join('');
+
+          return `
+            <div class="p-3 sm:px-4 sm:py-3 transition-colors ${isNow ? 'bg-indigo-50/40' : (hasContent ? 'bg-white' : 'bg-white hover:bg-slate-50/50')}" data-hour-row="${h}">
+              <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3">
+                <div class="sm:w-32 shrink-0 flex items-center justify-between sm:block pt-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-semibold ${isNow ? 'text-indigo-700' : 'text-slate-600'}">${formatHourLabel(h, state.timeFormat)}</span>
+                    ${isNow ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-600 text-white">${t.nowBadge}</span>` : ''}
+                  </div>
+                  ${catObj ? `<span class="sm:hidden px-2 py-0.5 rounded text-[10px] font-medium border ${catObj.color}">${state.lang === 'hi' ? catObj.hi : catObj.en}</span>` : ''}
+                </div>
+
+                <div class="flex-1 min-w-0">
+                  <textarea
+                    data-hour-input="${h}"
+                    rows="1"
+                    placeholder="${t.hourPlaceholder}"
+                    class="hour-textarea w-full text-sm text-slate-800 placeholder-slate-400 bg-transparent border border-slate-200 focus:border-indigo-400 focus:bg-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all"
+                  >${escapeHtml(entry.text || '')}</textarea>
+
+                  <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1">
+                      ${catButtons}
+                    </div>
+                    <div class="flex items-center gap-1">
+                      ${h > 0 ? `<button type="button" data-action="copy-prev" data-hour="${h}" title="${t.copyPrev}" class="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"><i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5"></i></button>` : ''}
+                      ${(hasContent || entry.cat) ? `<button type="button" data-action="clear-hour" data-hour="${h}" title="${t.clearHour}" class="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      let tipSeedOffset = 0;
+
+      const CAREER_TIP_BANK = {
+        rest: [
+          {
+            badge: { en: '15 min • Skill', hi: '15 min • Skill' },
+            title: { en: 'Swap 15 mins of idle rest for industry reading', hi: '15 min aaram/scrolling ki jagah industry article padhein' },
+            desc: { en: 'Read 1 short article or newsletter in your field and note 1 takeaway you can use at work.', hi: 'Apne kaam ya field se juda 1 chhota article padhein aur 1 kaam ki baat note karein.' }
+          },
+          {
+            badge: { en: '10 min • Visibility', hi: '10 min • Visibility' },
+            title: { en: 'Update 1 line on your LinkedIn or resume', hi: 'Apne LinkedIn ya resume ki 1 line update karein' },
+            desc: { en: 'Turn one task you finished recently into a crisp achievement bullet while it is fresh.', hi: 'Haal hi me kiya koi achha kaam 1 chhote bullet point me likh kar profile update karein.' }
+          },
+          {
+            badge: { en: '10 min • Communication', hi: '10 min • Communication' },
+            title: { en: 'Practice crisp professional communication', hi: '10 min professional communication practice karein' },
+            desc: { en: 'Speak or write a 3-sentence summary of your day in clear English to sharpen meeting clarity.', hi: 'Apne din ke kaam ko 3 saaf English sentences me bolne ya likhne ki practice karein.' }
+          },
+          {
+            badge: { en: '20 min • Planning', hi: '20 min • Planning' },
+            title: { en: 'Set tomorrow\'s Top-1 career priority', hi: 'Kal ka sabse zaroori 1 career kaam tay karein' },
+            desc: { en: 'Before winding down, pick the single most impactful task for tomorrow morning.', hi: 'Sone se pehle kal subah ka sabse important 1 kaam likh lein taaki din focused shuru ho.' }
+          }
+        ],
+        personal: [
+          {
+            badge: { en: 'Commute/Chores • Audio', hi: 'Travel/Kaam • Audio' },
+            title: { en: 'Pair routine chores with a 15-min career podcast', hi: 'Rozmarra ke kaam ya travel ke sath 15 min podcast sunein' },
+            desc: { en: 'Listen to a domain podcast, leadership talk, or interview prep audio while travelling or doing errands.', hi: 'Safar ya ghar ke kaam ke dauran apne field ka podcast ya interview tips audio sunein.' }
+          },
+          {
+            badge: { en: '10 min • Networking', hi: '10 min • Networking' },
+            title: { en: 'Send 1 thoughtful check-in message', hi: '1 purane colleague ya mentor ko message karein' },
+            desc: { en: 'Message a former colleague, peer, or mentor to stay visible without waiting until you need a job.', hi: 'Kisi purane teammate ya senior ko haal-chaal aur kaam ke baare me chhota sa message bhejein.' }
+          },
+          {
+            badge: { en: '20 min • Time Win', hi: '20 min • Time Bachat' },
+            title: { en: 'Batch small errands into one slot', hi: 'Chhote personal kaam ek hi slot me niptayein' },
+            desc: { en: 'Grouping calls and errands frees up an uninterrupted 30-minute block for skill growth.', hi: 'Chhote kaam ek sath karne se aapko skill seekhne ke liye 30 min ka free block mil jayega.' }
+          }
+        ],
+        work: [
+          {
+            badge: { en: '10 min • Appraisal Ready', hi: '10 min • Appraisal Ready' },
+            title: { en: 'Log 1 measurable win in a "Brag Doc"', hi: 'Aaj ki 1 achievement apne "Win Note" me likhein' },
+            desc: { en: 'Write down one problem you solved or metric you improved today for future appraisals and interviews.', hi: 'Aaj jo bhi problem solve ki ya kaam achha kiya, use note karein—review aur interview me kaam aayega.' }
+          },
+          {
+            badge: { en: '15 min • Leverage', hi: '15 min • Smart Work' },
+            title: { en: 'Automate or template 1 repetitive task', hi: '1 rozana ke boring kaam ka template banayein' },
+            desc: { en: 'Save an email template, shortcut, or checklist for a task you repeat every week.', hi: 'Jo email, report ya kaam baar-baar karna padta hai, uska ek ready template save kar lein.' }
+          },
+          {
+            badge: { en: '15 min • Growth', hi: '15 min • Growth' },
+            title: { en: 'Ask for quick feedback on 1 deliverable', hi: 'Apne kisi kaam par 1 chhota feedback mangein' },
+            desc: { en: 'Asking a senior or peer "How can I make this 10% better?" builds trust and accelerates learning.', hi: 'Senior ya teammate se poochein ki aapke kaam ko aur behtar kaise banaya ja sakta hai.' }
+          }
+        ],
+        study: [
+          {
+            badge: { en: '20 min • Proof of Work', hi: '20 min • Portfolio' },
+            title: { en: 'Turn what you studied into a mini proof-of-work', hi: 'Jo padha hai uska 1 chhota sample ya note banayein' },
+            desc: { en: 'Build a tiny example, write a 5-line LinkedIn post, or create a cheat-sheet from today\'s study.', hi: 'Aaj jo seekha us par 5 line ka summary post likhein ya ek chhota practical example banayein.' }
+          },
+          {
+            badge: { en: '10 min • Interview Prep', hi: '10 min • Interview Prep' },
+            title: { en: 'Explain today\'s topic in 2 minutes out loud', hi: 'Aaj ke topic ko 2 min me aasan bhasha me samjhayein' },
+            desc: { en: 'If you can explain a concept simply in 2 minutes, you are ready to answer it in any interview.', hi: 'Jo seekha use 2 minute me simple tarike se bolkar dekhein—interview me bahut madad milegi.' }
+          },
+          {
+            badge: { en: '15 min • Application', hi: '15 min • Practice' },
+            title: { en: 'Apply 1 learned concept to a real problem', hi: 'Seekhi hui 1 cheez ko real kaam me lagayein' },
+            desc: { en: 'Practice beats passive reading—spend 15 minutes testing the concept hands-on.', hi: 'Sirf padhne ke bajaye 15 minute us concept ko practically try karke dekhein.' }
+          }
+        ],
+        health: [
+          {
+            badge: { en: '10 min • Clarity', hi: '10 min • Focus' },
+            title: { en: 'Use post-workout energy for a high-focus task', hi: 'Workout ke baad ki energy me 1 mushkil kaam niptayein' },
+            desc: { en: 'Right after exercise, your focus peaks—tackle a 20-minute career or skill task first.', hi: 'Exercise ke turant baad dimag tez chalta hai; us time 20 min career skill par lagayein.' }
+          },
+          {
+            badge: { en: '10 min • Career Strategy', hi: '10 min • Strategy' },
+            title: { en: 'Review your weekly career goal during recovery', hi: 'Aaram ke sath apne hafte ke 1 career goal ko check karein' },
+            desc: { en: 'Keep your health routine strong while checking if you moved 1 step closer to your next role.', hi: 'Sehat ka dhyan rakhte hue dekhein ki aap apne agle career goal ke kitne kareeb pahunche.' }
+          },
+          {
+            badge: { en: '15 min • Skill', hi: '15 min • Skill' },
+            title: { en: 'Listen to an industry audio summary while walking', hi: 'Walk ke dauran koi kaam ki audio summary sunein' },
+            desc: { en: 'Turn your daily walk into effortless learning with a short business or tech briefing.', hi: 'Apni walk ke sath-sath koi chhoti business, tech ya career audio summary sun lein.' }
+          }
+        ],
+        untagged: [
+          {
+            badge: { en: '5 min • Clarity', hi: '5 min • Clarity' },
+            title: { en: 'Tag your hours to spot hidden time leaks', hi: 'Apne ghanton par tags lagayein taaki time leak dikhe' },
+            desc: { en: 'Clicking quick tags (Work, Study, Personal, Rest) reveals which 1-hour block you can upgrade.', hi: 'Har ghante par chhote tags lagane se turant pata chalega ki kaunsa 1 ghanta aap career me laga sakte hain.' }
+          },
+          {
+            badge: { en: '15 min • Skill', hi: '15 min • Skill' },
+            title: { en: 'Invest just 15 mins in a high-demand skill', hi: 'Din ke sirf 15 min ek nayi job skill par lagayein' },
+            desc: { en: 'Even 15 minutes a day (Excel, AI tools, coding, or writing) compounds into 90+ hours a year.', hi: 'Roz sirf 15 minute (Excel, AI tools, coding ya communication) saal me 90+ ghante ban jate hain.' }
+          },
+          {
+            badge: { en: '10 min • Network', hi: '10 min • Network' },
+            title: { en: 'Connect or engage with 2 professionals in your field', hi: 'Apne field ke 2 logon ke kaam par comment ya connect karein' },
+            desc: { en: 'Leaving 2 thoughtful comments on LinkedIn keeps your professional presence active in 10 minutes.', hi: 'LinkedIn par apne field ki 2 posts par achha comment karne se aapka network active rehta hai.' }
+          }
+        ]
+      };
+
+      function detectActivityTopics(day, lang) {
+        const keywordGroups = [
+          { key: 'meetings', words: ['meeting', 'call', 'sync', 'zoom', 'meet', 'discussion'], en: 'Meetings/Calls', hi: 'Meetings/Calls' },
+          { key: 'coding', words: ['code', 'coding', 'dev', 'bug', 'project', 'app', 'build', 'work', 'office', 'excel', 'report', 'client'], en: 'Core Work/Projects', hi: 'Office/Project Kaam' },
+          { key: 'study', words: ['study', 'padhai', 'read', 'book', 'course', 'video', 'tutorial', 'learn', 'english', 'practice'], en: 'Learning/Study', hi: 'Padhai/Learning' },
+          { key: 'screen', words: ['youtube', 'insta', 'instagram', 'reel', 'reels', 'scroll', 'tv', 'netflix', 'movie', 'game', 'gaming', 'phone', 'social'], en: 'Screen/Entertainment', hi: 'Mobile/TV/Entertainment' },
+          { key: 'commute', words: ['travel', 'commute', 'bus', 'train', 'drive', 'traffic', 'metro', 'market', 'shopping', 'errand'], en: 'Travel/Errands', hi: 'Safar/Bahar ke Kaam' },
+          { key: 'health', words: ['gym', 'walk', 'run', 'yoga', 'workout', 'exercise', 'breakfast', 'lunch', 'dinner', 'khana'], en: 'Health/Meals', hi: 'Health/Khana' },
+          { key: 'sleep', words: ['sleep', 'nap', 'rest', 'soya', 'aaram', 'chill', 'break'], en: 'Rest/Sleep', hi: 'Aaram/Neend' }
+        ];
+        const counts = {};
+        for (let h = 0; h < 24; h++) {
+          const entry = day.hours[String(h)];
+          if (!entry || !entry.text) continue;
+          const txt = entry.text.toLowerCase();
+          for (const grp of keywordGroups) {
+            if (grp.words.some(w => txt.includes(w))) {
+              counts[grp.key] = (counts[grp.key] || 0) + 1;
+            }
+          }
+        }
+        return Object.entries(counts)
+          .sort((a, b) => b[1] - a[1])
+          .map(([key, count]) => {
+            const grp = keywordGroups.find(g => g.key === key);
+            return { key, count, label: lang === 'hi' ? grp.hi : grp.en };
+          });
+      }
+
+      function renderBottomSummary() {
+        const day = getDayData(selectedDate);
+        const lang = state.lang;
+        const t = TEXT[lang];
+        const emptyEl = document.getElementById('bottom-summary-empty');
+        const contentEl = document.getElementById('bottom-summary-content');
+
+        const catCounts = { work: 0, study: 0, health: 0, personal: 0, rest: 0, untagged: 0 };
+        let totalLogged = 0;
+
+        for (let h = 0; h < 24; h++) {
+          const entry = day.hours[String(h)];
+          const hasText = entry && entry.text && entry.text.trim() !== '';
+          const hasCat = entry && entry.cat;
+          if (hasText || hasCat) {
+            totalLogged++;
+            if (hasCat && catCounts[entry.cat] !== undefined) {
+              catCounts[entry.cat]++;
+            } else {
+              catCounts.untagged++;
+            }
+          }
+        }
+
+        if (totalLogged === 0) {
+          emptyEl.classList.remove('hidden');
+          contentEl.classList.add('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        contentEl.classList.remove('hidden');
+
+        const allBuckets = [
+          ...CATEGORIES.map(c => ({ id: c.id, label: lang === 'hi' ? c.hi : c.en, bar: c.bar, pill: c.color, count: catCounts[c.id] })),
+          { id: 'untagged', label: t.untaggedLabel, bar: 'bg-slate-300', pill: 'bg-slate-100 text-slate-600 border-slate-200', count: catCounts.untagged }
+        ].filter(b => b.count > 0).sort((a, b) => b.count - a.count);
+
+        const topBucket = allBuckets[0];
+        const topPct = Math.round((topBucket.count / totalLogged) * 100);
+
+        document.getElementById('top-time-pill').textContent = lang === 'hi'
+          ? `Sabse Zyada: ${topBucket.label} (${topBucket.count}h • ${topPct}%)`
+          : `Top Focus: ${topBucket.label} (${topBucket.count}h • ${topPct}%)`;
+
+        // Stacked bar
+        document.getElementById('stacked-time-bar').innerHTML = allBuckets.map(b => {
+          const w = Math.max(4, Math.round((b.count / totalLogged) * 100));
+          return `<div class="${b.bar} h-full transition-all duration-300" style="width: ${w}%" title="${b.label}: ${b.count}h"></div>`;
+        }).join('');
+
+        // Summary mini cards
+        document.getElementById('time-summary-cards').innerHTML = allBuckets.map(b => {
+          const pct = Math.round((b.count / totalLogged) * 100);
+          return `
+            <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                <span class="w-2 h-2 rounded-full ${b.bar}"></span>
+                <span class="truncate">${b.label}</span>
+              </div>
+              <div class="mt-1 flex items-baseline justify-between">
+                <span class="text-base font-bold text-slate-900">${b.count}h</span>
+                <span class="text-[11px] font-semibold text-slate-500">${pct}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Topic / keyword insight
+        const topics = detectActivityTopics(day, lang);
+        const topInsightEl = document.getElementById('top-insight-text');
+        const topKeywordsEl = document.getElementById('top-keywords-text');
+
+        if (lang === 'hi') {
+          topInsightEl.textContent = `Aaj aapne total ${totalLogged} ghante log kiye hain, jisme se sabse zyada samay "${topBucket.label}" (${topBucket.count} ghante, ${topPct}%) me gaya hai.`;
+          if (topics.length > 0) {
+            const topicStr = topics.slice(0, 3).map(tp => `${tp.label} (${tp.count}h)`).join(', ');
+            topKeywordsEl.textContent = `Aapke notes ke hisab se mukhya kaam: ${topicStr}.`;
+          } else {
+            topKeywordsEl.textContent = 'Neeche diye gaye chhote badlav aapke is routine me se career ke liye extra fayda nikalne me madad karenge.';
+          }
+        } else {
+          topInsightEl.textContent = `You logged ${totalLogged} hour${totalLogged > 1 ? 's' : ''} today, with most of your time going into "${topBucket.label}" (${topBucket.count}h, ${topPct}%).`;
+          if (topics.length > 0) {
+            const topicStr = topics.slice(0, 3).map(tp => `${tp.label} (${tp.count}h)`).join(', ');
+            topKeywordsEl.textContent = `Top detected activities from your notes: ${topicStr}.`;
+          } else {
+            topKeywordsEl.textContent = 'Below are small, realistic swaps tailored to your day that compound into a career advantage.';
+          }
+        }
+
+        // Pick 3 tailored career tips based on top category + detected screen/commute keywords
+        let primaryPool = [...(CAREER_TIP_BANK[topBucket.id] || CAREER_TIP_BANK.untagged)];
+        const secondaryKey = (topics.some(tp => tp.key === 'screen') && topBucket.id !== 'rest')
+          ? 'rest'
+          : (topics.some(tp => tp.key === 'commute') && topBucket.id !== 'personal')
+          ? 'personal'
+          : (topBucket.id === 'work' ? 'study' : 'work');
+        const combinedPool = [...primaryPool, ...(CAREER_TIP_BANK[secondaryKey] || [])];
+
+        const selectedTips = [];
+        for (let i = 0; i < 3; i++) {
+          const idx = (i + tipSeedOffset) % combinedPool.length;
+          selectedTips.push(combinedPool[idx]);
+        }
+
+        document.getElementById('career-tips-grid').innerHTML = selectedTips.map(tip => `
+          <div class="rounded-xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/60 to-white p-3.5 flex flex-col justify-between">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold tracking-wide uppercase mb-2">${tip.badge[lang]}</span>
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${tip.title[lang]}</h4>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${tip.desc[lang]}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderSummaryAndHistory() {
+        const loggedCount = getLoggedHourCount(selectedDate);
+        document.getElementById('logged-count-badge').textContent = `${loggedCount} / 24 hrs`;
+        document.getElementById('logged-progress-bar').style.width = `${Math.round((loggedCount / 24) * 100)}%`;
+
+        const day = getDayData(selectedDate);
+        document.getElementById('daily-note-input').value = day.note || '';
+
+        // Category breakdown
+        const counts = {};
+        let totalTagged = 0;
+        for (let h = 0; h < 24; h++) {
+          const entry = day.hours[String(h)];
+          if (entry && entry.cat && ((entry.text && entry.text.trim() !== '') || entry.cat)) {
+            counts[entry.cat] = (counts[entry.cat] || 0) + 1;
+            totalTagged++;
+          }
+        }
+
+        const breakdownEl = document.getElementById('category-breakdown');
+        if (totalTagged === 0) {
+          breakdownEl.innerHTML = `<p class="text-xs text-slate-400">${TEXT[state.lang].noCategoryData}</p>`;
+        } else {
+          breakdownEl.innerHTML = CATEGORIES.filter(c => counts[c.id]).map(c => {
+            const cnt = counts[c.id];
+            const pct = Math.round((cnt / totalTagged) * 100);
+            const label = state.lang === 'hi' ? c.hi : c.en;
+            return `
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-700">${label}</span>
+                  <span class="text-slate-500">${cnt}h (${pct}%)</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                  <div class="${c.bar} h-1.5 rounded-full" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Logged dates list
+        const historyEl = document.getElementById('logged-dates-list');
+        const dates = Object.keys(state.days).filter(d => getLoggedHourCount(d) > 0 || (state.days[d].note && state.days[d].note.trim() !== ''));
+        dates.sort((a, b) => b.localeCompare(a));
+
+        if (dates.length === 0) {
+          historyEl.innerHTML = `<p class="text-xs text-slate-400">${TEXT[state.lang].noHistory}</p>`;
+        } else {
+          historyEl.innerHTML = dates.map(d => {
+            const cnt = getLoggedHourCount(d);
+            const active = d === selectedDate;
+            return `
+              <button type="button" data-history-date="${d}" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left text-xs transition-colors ${active ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'hover:bg-slate-50 text-slate-700'}">
+                <span>${formatReadableDate(d, state.lang)}</span>
+                <span class="px-2 py-0.5 rounded-full ${active ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">${cnt}h</span>
+              </button>
+            `;
+          }).join('');
+        }
+
+        renderBottomSummary();
+      }
+
+      function renderAll() {
+        document.getElementById('date-picker').value = selectedDate;
+        document.getElementById('selected-date-readable').textContent = formatReadableDate(selectedDate, state.lang);
+        updateStaticLabels();
+        renderWeekStrip();
+        renderHoursList();
+        renderSummaryAndHistory();
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function buildDayTextReport(dateStr) {
+        const day = getDayData(dateStr);
+        let lines = [`Hourly Log — ${formatReadableDate(dateStr, state.lang)} (${dateStr})`, ''];
+        let any = false;
+        for (let h = 0; h < 24; h++) {
+          const entry = day.hours[String(h)];
+          if (entry && entry.text && entry.text.trim() !== '') {
+            any = true;
+            const catObj = CATEGORIES.find(c => c.id === entry.cat);
+            const tag = catObj ? ` [${state.lang === 'hi' ? catObj.hi : catObj.en}]` : '';
+            lines.push(`${formatHourLabel(h, state.timeFormat)}${tag}: ${entry.text.trim()}`);
+          }
+        }
+        if (!any) lines.push('(No hourly entries)');
+        if (day.note && day.note.trim() !== '') {
+          lines.push('', `Note: ${day.note.trim()}`);
+        }
+        return lines.join('\n');
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(TEXT[state.lang].copiedToast);
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(TEXT[state.lang].copiedToast);
+        } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // Event Listeners
+      document.getElementById('lang-en').addEventListener('click', () => {
+        state.lang = 'en';
+        persistState();
+        renderAll();
+      });
+
+      document.getElementById('lang-hi').addEventListener('click', () => {
+        state.lang = 'hi';
+        persistState();
+        renderAll();
+      });
+
+      document.getElementById('toggle-time-format').addEventListener('click', () => {
+        state.timeFormat = state.timeFormat === '12h' ? '24h' : '12h';
+        persistState();
+        renderAll();
+      });
+
+      document.getElementById('date-picker').addEventListener('change', (e) => {
+        if (e.target.value) {
+          selectedDate = e.target.value;
+          renderAll();
+        }
+      });
+
+      document.getElementById('prev-day-btn').addEventListener('click', () => {
+        selectedDate = addDays(selectedDate, -1);
+        renderAll();
+      });
+
+      document.getElementById('next-day-btn').addEventListener('click', () => {
+        selectedDate = addDays(selectedDate, 1);
+        renderAll();
+      });
+
+      document.getElementById('today-btn').addEventListener('click', () => {
+        selectedDate = getLocalDateStr(new Date());
+        renderAll();
+      });
+
+      document.getElementById('week-strip').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-date]');
+        if (btn) {
+          selectedDate = btn.dataset.date;
+          renderAll();
+        }
+      });
+
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          renderAll();
+        });
+      });
+
+      document.getElementById('switch-to-waking-btn').addEventListener('click', () => {
+        activeFilter = 'waking';
+        renderAll();
+      });
+
+      // Delegated events on hours list
+      const hoursListEl = document.getElementById('hours-list');
+      hoursListEl.addEventListener('input', (e) => {
+        const ta = e.target.closest('textarea[data-hour-input]');
+        if (!ta) return;
+        const h = ta.dataset.hourInput;
+        const day = ensureDayData(selectedDate);
+        if (!day.hours[h]) day.hours[h] = { text: '', cat: '' };
+        day.hours[h].text = ta.value;
+        cleanupEmptyDay(selectedDate);
+        persistState();
+        renderSummaryAndHistory();
+        renderWeekStrip();
+      });
+
+      hoursListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const h = btn.dataset.hour;
+
+        if (action === 'set-cat') {
+          const cat = btn.dataset.cat;
+          const day = ensureDayData(selectedDate);
+          if (!day.hours[h]) day.hours[h] = { text: '', cat: '' };
+          day.hours[h].cat = day.hours[h].cat === cat ? '' : cat;
+          cleanupEmptyDay(selectedDate);
+          persistState();
+          renderAll();
+        } else if (action === 'clear-hour') {
+          const day = getDayData(selectedDate);
+          if (day.hours[h]) {
+            delete day.hours[h];
+            cleanupEmptyDay(selectedDate);
+            persistState();
+            renderAll();
+          }
+        } else if (action === 'copy-prev') {
+          const prevH = String(Number(h) - 1);
+          const day = ensureDayData(selectedDate);
+          const prevEntry = day.hours[prevH];
+          if (prevEntry && (prevEntry.text || prevEntry.cat)) {
+            day.hours[h] = { text: prevEntry.text || '', cat: prevEntry.cat || '' };
+            persistState();
+            renderAll();
+          }
+        }
+      });
+
+      document.getElementById('daily-note-input').addEventListener('input', (e) => {
+        const day = ensureDayData(selectedDate);
+        day.note = e.target.value;
+        cleanupEmptyDay(selectedDate);
+        persistState();
+        renderSummaryAndHistory();
+      });
+
+      document.getElementById('logged-dates-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-history-date]');
+        if (btn) {
+          selectedDate = btn.dataset.historyDate;
+          renderAll();
+        }
+      });
+
+      // Clear Day Modal
+      const confirmModal = document.getElementById('confirm-modal');
+      document.getElementById('clear-day-btn').addEventListener('click', () => {
+        confirmModal.classList.remove('hidden');
+      });
+      document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+      });
+      document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+        delete state.days[selectedDate];
+        persistState();
+        confirmModal.classList.add('hidden');
+        renderAll();
+        showToast(TEXT[state.lang].clearedToast);
+      });
+
+      // Search Modal
+      const searchModal = document.getElementById('search-modal');
+      const searchInput = document.getElementById('search-input');
+      const searchResults = document.getElementById('search-results');
+
+      function renderSearchResults(query) {
+        const q = query.trim().toLowerCase();
+        const t = TEXT[state.lang];
+        if (!q) {
+          searchResults.innerHTML = `<p class="p-4 text-xs text-slate-400 text-center">${t.searchEmpty}</p>`;
+          return;
+        }
+        const matches = [];
+        const sortedDates = Object.keys(state.days).sort((a, b) => b.localeCompare(a));
+        for (const d of sortedDates) {
+          const day = state.days[d];
+          if (day.note && day.note.toLowerCase().includes(q)) {
+            matches.push({ date: d, label: t.dailyNoteLabel, text: day.note });
+          }
+          for (let h = 0; h < 24; h++) {
+            const entry = day.hours[String(h)];
+            if (entry && entry.text && entry.text.toLowerCase().includes(q)) {
+              matches.push({ date: d, label: formatHourLabel(h, state.timeFormat), text: entry.text });
+            }
+          }
+        }
+        if (matches.length === 0) {
+          searchResults.innerHTML = `<p class="p-4 text-xs text-slate-400 text-center">${t.searchNoMatch}</p>`;
+          return;
+        }
+        searchResults.innerHTML = matches.slice(0, 40).map(m => `
+          <button type="button" data-jump-date="${m.date}" class="w-full text-left p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-600 mb-0.5">
+              <span>${formatReadableDate(m.date, state.lang)}</span>
+              <span class="text-slate-400">${m.label}</span>
+            </div>
+            <p class="text-xs text-slate-700 line-clamp-2">${escapeHtml(m.text)}</p>
+          </button>
+        `).join('');
+      }
+
+      document.getElementById('open-search-btn').addEventListener('click', () => {
+        searchModal.classList.remove('hidden');
+        searchInput.value = '';
+        renderSearchResults('');
+        searchInput.focus();
+      });
+      document.getElementById('close-search-btn').addEventListener('click', () => {
+        searchModal.classList.add('hidden');
+      });
+      searchModal.addEventListener('click', (e) => {
+        if (e.target === searchModal) searchModal.classList.add('hidden');
+      });
+      searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
+      searchResults.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-jump-date]');
+        if (btn) {
+          selectedDate = btn.dataset.jumpDate;
+          searchModal.classList.add('hidden');
+          renderAll();
+        }
+      });
+
+      // Export Modal
+      const exportModal = document.getElementById('export-modal');
+      document.getElementById('open-export-btn').addEventListener('click', () => {
+        exportModal.classList.remove('hidden');
+      });
+      document.getElementById('warning-backup-btn').addEventListener('click', () => {
+        exportModal.classList.remove('hidden');
+      });
+      document.getElementById('close-export-btn').addEventListener('click', () => {
+        exportModal.classList.add('hidden');
+      });
+      exportModal.addEventListener('click', (e) => {
+        if (e.target === exportModal) exportModal.classList.add('hidden');
+      });
+
+      document.getElementById('copy-day-text-btn').addEventListener('click', () => {
+        copyText(buildDayTextReport(selectedDate));
+      });
+      document.getElementById('download-day-txt-btn').addEventListener('click', () => {
+        downloadFile(`hourly-log-${selectedDate}.txt`, buildDayTextReport(selectedDate), 'text/plain;charset=utf-8');
+      });
+      document.getElementById('download-all-json-btn').addEventListener('click', () => {
+        downloadFile(`hourly-log-backup-${getLocalDateStr(new Date())}.json`, JSON.stringify(state, null, 2), 'application/json');
+      });
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed && parsed.days && typeof parsed.days === 'object') {
+              state.days = Object.assign({}, state.days, parsed.days);
+              persistState();
+              exportModal.classList.add('hidden');
+              renderAll();
+              showToast(TEXT[state.lang].restoredToast);
+            } else {
+              showToast(TEXT[state.lang].invalidFileToast);
+            }
+          } catch (err) {
+            showToast(TEXT[state.lang].invalidFileToast);
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('refresh-tips-btn').addEventListener('click', () => {
+        tipSeedOffset++;
+        renderBottomSummary();
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
